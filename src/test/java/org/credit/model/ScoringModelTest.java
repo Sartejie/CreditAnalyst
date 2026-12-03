@@ -9,6 +9,7 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ScoringModelTest {
 
@@ -20,14 +21,12 @@ class ScoringModelTest {
         scoringModel = new ScoringModel();
     }
 
-    // Вспомогательный метод для создания валидной кредитной истории
     private Form2501 createValidHistory(CreditDeal... deals) {
         Form2501 history = new Form2501();
         ArrayList<CreditDeal> dealList = new ArrayList<>();
         if (deals != null) {
             Collections.addAll(dealList, deals);
         }
-        // Если список пуст, validate() вернет false, поэтому добавляем безопасную сделку
         if (dealList.isEmpty()) {
             CreditDeal safeDeal = new CreditDeal();
             safeDeal.setContractNumber("12345");
@@ -39,14 +38,12 @@ class ScoringModelTest {
         return history;
     }
 
-    // Вспомогательный метод для создания заявки
     private LoanApplication createLoan(Double amount) {
         LoanApplication loan = new LoanApplication();
         loan.setParameters(amount, 12, 15.0, "ANNUITY", new java.util.Date());
         return loan;
     }
 
-    // Вспомогательный метод для создания объекта ПДН с заданным значением
     private DebtBurden createPdn(Double value) {
         return new DebtBurden() {
             @Override
@@ -61,7 +58,7 @@ class ScoringModelTest {
     void testEvaluate_PerfectApplicant_ReturnsHighScoreLowRisk() {
         Form2501 history = createValidHistory();
         LoanApplication loan = createLoan(1_000_000.0);
-        DebtBurden pdn = createPdn(20.0); // ПДН 20%
+        DebtBurden pdn = createPdn(20.0);
 
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
@@ -80,7 +77,7 @@ class ScoringModelTest {
 
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
-        assertEquals(700, result.getScore()); // 850 - 150 = 700
+        assertEquals(700, result.getScore());
     }
 
     @Test
@@ -93,7 +90,7 @@ class ScoringModelTest {
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
         assertAll(
-                () -> assertEquals(550, result.getScore()), // 850 - 300 = 550
+                () -> assertEquals(550, result.getScore()),
                 () -> assertEquals("Средний риск (Medium Risk)", result.getRiskCategory())
         );
     }
@@ -103,11 +100,11 @@ class ScoringModelTest {
     void testEvaluate_InvalidHistory_ReducesScore() {
         LoanApplication loan = createLoan(1_000_000.0);
         DebtBurden pdn = createPdn(20.0);
-        Form2501 emptyHistory = new Form2501(); // Пустая история, validate() вернет false
+        Form2501 emptyHistory = new Form2501();
 
         ScoringResult result = scoringModel.evaluate(emptyHistory, loan, pdn, testIncome);
 
-        assertEquals(750, result.getScore()); // 850 - 100 = 750
+        assertEquals(750, result.getScore());
     }
 
     @Test
@@ -116,7 +113,7 @@ class ScoringModelTest {
         CreditDeal badDeal = new CreditDeal();
         badDeal.setContractNumber("BAD-001");
         badDeal.setAmount(50_000.0);
-        badDeal.setRiskGroup("high"); // Плохая группа
+        badDeal.setRiskGroup("high");
 
         Form2501 history = createValidHistory(badDeal);
         LoanApplication loan = createLoan(1_000_000.0);
@@ -124,7 +121,7 @@ class ScoringModelTest {
 
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
-        assertEquals(700, result.getScore()); // 850 - 150 = 700
+        assertEquals(700, result.getScore());
     }
 
     @Test
@@ -132,7 +129,7 @@ class ScoringModelTest {
     void testEvaluate_ExistingDebtExceedsAnnualIncome_ReducesScore() {
         CreditDeal bigDebt = new CreditDeal();
         bigDebt.setContractNumber("BIG-002");
-        bigDebt.setAmount(1_500_000.0); // 1.5 млн > (100к * 12 мес)
+        bigDebt.setAmount(1_500_000.0);
         bigDebt.setRiskGroup("low");
 
         Form2501 history = createValidHistory(bigDebt);
@@ -141,23 +138,19 @@ class ScoringModelTest {
 
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
-        assertEquals(750, result.getScore()); // 850 - 100 = 750
+        assertEquals(750, result.getScore());
     }
 
     @Test
-    @DisplayName("Сумма кредита свыше 5 млн снижает балл на 150, а DTI — ещё на 100")
+    @DisplayName("Сумма кредита свыше 5 млн снижает балл на 150")
     void testEvaluate_LoanAmountExceedsLimit_ReducesScore() {
-        // Arrange: 6 млн, доход 100к, ПДН 20%, история валидна.
-        // Штрафы: -150 (сумма > 5 млн), -100 (DTI = 6млн/100к = 60 > 10).
-        // Итог: 850 - 150 - 100 = 600.
         Form2501 history = createValidHistory();
         LoanApplication loan = createLoan(6_000_000.0);
         DebtBurden pdn = createPdn(20.0);
 
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
-        assertEquals(600, result.getScore(),
-                "Балл снижен на 150 (сумма) и 100 (DTI)");
+        assertEquals(600, result.getScore());
         assertEquals("Средний риск (Medium Risk)", result.getRiskCategory());
     }
 
@@ -165,32 +158,28 @@ class ScoringModelTest {
     @DisplayName("Соотношение кредита к доходу (DTI) > 10 снижает балл на 100")
     void testEvaluate_HighDebtToIncomeRatio_ReducesScore() {
         Form2501 history = createValidHistory();
-        // Кредит 1.5 млн при доходе 100к. DTI = 15 (>10)
         LoanApplication loan = createLoan(1_500_000.0);
         DebtBurden pdn = createPdn(20.0);
 
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
-        assertEquals(750, result.getScore()); // 850 - 100 = 750
+        assertEquals(750, result.getScore());
     }
 
     @Test
     @DisplayName("Худший сценарий: накопление штрафов упирается в минимум 300 баллов")
     void testEvaluate_WorstCaseScenario_ScoreFloorsAt300() {
-        // Собираем все возможные штрафы
         CreditDeal badDeal = new CreditDeal();
         badDeal.setContractNumber("BAD-003");
-        badDeal.setAmount(2_000_000.0); // Долг > годового дохода (-100)
-        badDeal.setRiskGroup("5");      // Плохая группа (-150)
+        badDeal.setAmount(2_000_000.0);
+        badDeal.setRiskGroup("5");
 
         Form2501 history = createValidHistory(badDeal);
-        LoanApplication loan = createLoan(7_000_000.0); // > 5 млн (-150) и DTI > 10 (-100)
-        DebtBurden pdn = createPdn(90.0); // Критический ПДН (-300)
+        LoanApplication loan = createLoan(7_000_000.0);
+        DebtBurden pdn = createPdn(90.0);
 
         ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
 
-        // Сумма штрафов = 300 + 100 + 150 + 150 + 100 = 800.
-        // 850 - 800 = 50. Но Math.max(300, 50) = 300.
         assertAll(
                 () -> assertEquals(300, result.getScore(), "Балл не должен опускаться ниже 300"),
                 () -> assertEquals("Высокий риск (High Risk)", result.getRiskCategory())
@@ -205,6 +194,100 @@ class ScoringModelTest {
 
         ScoringResult result = scoringModel.evaluate(null, loan, pdn, testIncome);
 
-        assertEquals(750, result.getScore()); // 850 - 100 = 750
+        assertEquals(750, result.getScore());
+    }
+
+    @Test
+    @DisplayName("Высокая ставка снижает балл")
+    void testEvaluate_HighRate_ReducesScore() {
+        Form2501 history = createValidHistory();
+        LoanApplication loan = createLoan(1_000_000.0);
+        loan.setRate(30.0);
+        DebtBurden pdn = createPdn(20.0);
+
+        ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
+
+        // Балл должен быть ниже максимума
+        assertTrue(result.getScore() < 850);
+    }
+
+    @Test
+    @DisplayName("Длительный срок снижает балл")
+    void testEvaluate_LongTerm_ReducesScore() {
+        Form2501 history = createValidHistory();
+        LoanApplication loan = createLoan(1_000_000.0);
+        loan.setTerm(72);
+        DebtBurden pdn = createPdn(20.0);
+
+        ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
+
+        assertTrue(result.getScore() < 850);
+    }
+
+    @Test
+    @DisplayName("Отсутствие дохода помечается как неполные данные")
+    void testEvaluate_NoIncome_MarksIncompleteData() {
+        Form2501 history = createValidHistory();
+        LoanApplication loan = createLoan(1_000_000.0);
+        DebtBurden pdn = createPdn(20.0);
+
+        ScoringResult result = scoringModel.evaluate(history, loan, pdn, null);
+
+        assertTrue(result.isIncompleteData());
+        assertEquals(ScoringModel.RISK_HIGH, result.getRiskCategory());
+    }
+
+    @Test
+    @DisplayName("Отсутствие заявки помечается как неполные данные")
+    void testEvaluate_NoLoan_MarksIncompleteData() {
+        Form2501 history = createValidHistory();
+        DebtBurden pdn = createPdn(20.0);
+
+        ScoringResult result = scoringModel.evaluate(history, null, pdn, testIncome);
+
+        assertTrue(result.isIncompleteData());
+    }
+
+    @Test
+    @DisplayName("Отсутствие ПДН помечается как неполные данные")
+    void testEvaluate_NoPdn_MarksIncompleteData() {
+        Form2501 history = createValidHistory();
+        LoanApplication loan = createLoan(1_000_000.0);
+
+        ScoringResult result = scoringModel.evaluate(history, loan, null, testIncome);
+
+        assertTrue(result.isIncompleteData());
+    }
+
+    @Test
+    @DisplayName("Большое количество сделок снижает балл")
+    void testEvaluate_ManyDeals_ReducesScore() {
+        CreditDeal deal1 = new CreditDeal();
+        deal1.setContractNumber("D1");
+        deal1.setAmount(1000.0);
+        deal1.setRiskGroup("low");
+
+        CreditDeal deal2 = new CreditDeal();
+        deal2.setContractNumber("D2");
+        deal2.setAmount(1000.0);
+        deal2.setRiskGroup("low");
+
+        CreditDeal deal3 = new CreditDeal();
+        deal3.setContractNumber("D3");
+        deal3.setAmount(1000.0);
+        deal3.setRiskGroup("low");
+
+        CreditDeal deal4 = new CreditDeal();
+        deal4.setContractNumber("D4");
+        deal4.setAmount(1000.0);
+        deal4.setRiskGroup("low");
+
+        Form2501 history = createValidHistory(deal1, deal2, deal3, deal4);
+        LoanApplication loan = createLoan(1_000_000.0);
+        DebtBurden pdn = createPdn(20.0);
+
+        ScoringResult result = scoringModel.evaluate(history, loan, pdn, testIncome);
+
+        assertTrue(result.getScore() < 850);
     }
 }
