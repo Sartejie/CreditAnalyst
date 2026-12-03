@@ -976,4 +976,42 @@ public class Database implements AutoCloseable {
             throw new RuntimeException("Failed to close database", e);
         }
     }
+
+    public Borrower getBorrowerById(long borrowerId) {
+        if (borrowerId <= 0) return null;
+        String sql = "SELECT * FROM borrowers WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, borrowerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                return mapBorrower(rs);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Не удалось загрузить заёмщика", e);
+        }
+    }
+
+    private Borrower mapBorrower(ResultSet rs) throws SQLException {
+        Borrower borrower = new Borrower();
+        borrower.setId(rs.getLong("id"));
+        borrower.setLastName(rs.getString("last_name"));
+        borrower.setFirstName(rs.getString("first_name"));
+        borrower.setMiddleName(rs.getString("middle_name"));
+        borrower.setFullName(rs.getString("full_name"));
+        borrower.setCitizenship(rs.getString("citizenship"));
+        borrower.setIdNumber(rs.getString("id_number"));
+        borrower.setBirthDate(parseDate(rs.getString("birth_date")));
+        borrower.setDocumentType(rs.getString("document_type"));
+        borrower.setDocumentSeriesNumber(rs.getString("document_series_number"));
+        borrower.setDocumentIssueDate(parseDate(rs.getString("document_issue_date")));
+        borrower.setDocument(rs.getString("document"));
+        borrower.setCountry(rs.getString("country"));
+        borrower.setRegion(rs.getString("region"));
+        borrower.setDistrict(rs.getString("district"));
+        borrower.setLocality(rs.getString("locality"));
+        borrower.setAddress(rs.getString("address"));
+        borrower.setMonthlyIncome(getNullableDouble(rs, "monthly_income"));
+        borrower.setClientLogin(rs.getString("client_login"));
+        return borrower;
+    }
 }

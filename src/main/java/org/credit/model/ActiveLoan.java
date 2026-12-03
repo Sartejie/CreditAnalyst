@@ -1,5 +1,7 @@
 package org.credit.model;
 
+import org.credit.db.Database;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -372,13 +374,25 @@ public class ActiveLoan {
         CreditStateReport stateReport = new CreditStateReport();
         stateReport.update(this);
 
-        Borrower borrowerProxy = new Borrower();
-        borrowerProxy.setFullName(borrowerName);
-        borrowerProxy.setMonthlyIncome(income);
+        // Загружаем полный Borrower из БД, если известен borrowerId
+        Borrower borrower = null;
+        if (borrowerId > 0) {
+            try (Database db = new Database()) {
+                borrower = db.getBorrowerById(borrowerId);
+            } catch (Exception ignored) {
+                // Если не удалось загрузить, используем прокси с ограниченными данными
+            }
+        }
+        // Если вborrower не загрузился, создаём прокси с минимальными данными
+        if (borrower == null) {
+            borrower = new Borrower();
+            borrower.setFullName(borrowerName);
+            borrower.setMonthlyIncome(income);
+        }
 
         FinalReport report = new FinalReport();
         report.setApplicationId(this.applicationId);
-        report.setBorrower(borrowerProxy);
+        report.setBorrower(borrower);
         report.setApplication(appProxy);
         report.setForm2501(history);
         report.aggregate(this.schedule, pdn, stateReport, scoring);
