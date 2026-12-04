@@ -53,4 +53,32 @@ class OverdraftInfoTest {
         info.setLimitSetDate(new Date());
         assertEquals(1, info.validateDetailed(1).size());
     }
+
+    @Test
+    void testValidateWithZeroLimitAmount() {
+        OverdraftInfo info = new OverdraftInfo();
+        info.setContractDate(new Date());
+        info.setLimitAmount(0.0);
+        info.setLimitSetDate(new Date());
+        List<ValidationError> errors = info.validateDetailed(1);
+        assertEquals(1, errors.size());
+    }
+
+    @Test
+    void testValidateWithNullContractDate() {
+        OverdraftInfo info = new OverdraftInfo();
+        info.setLimitAmount(1000.0);
+        info.setLimitSetDate(new Date());
+        List<ValidationError> errors = info.validateDetailed(1);
+        assertEquals(1, errors.size());
+    }
+
+    @Test
+    void testValidateWithNullLimitSetDate() {
+        OverdraftInfo info = new OverdraftInfo();
+        info.setContractDate(new Date());
+        info.setLimitAmount(1000.0);
+        List<ValidationError> errors = info.validateDetailed(1);
+        assertEquals(1, errors.size());
+    }
 }

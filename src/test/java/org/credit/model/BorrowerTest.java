@@ -18,7 +18,7 @@ class BorrowerTest {
     void setUp() {
         borrower = new Borrower();
         borrower.setFullName("Иванов Иван Иванович");
-        borrower.setCitizenship("РФ");
+        borrower.setCitizenship("РБ");
         borrower.setIdNumber("1234 567890");
         borrower.setBirthDate(new Date());
         borrower.setDocument("Паспорт");
@@ -173,5 +173,17 @@ class BorrowerTest {
         assertNull(borrower.getClientLogin());
         borrower.setClientLogin("client123");
         assertEquals("client123", borrower.getClientLogin());
+    }
+
+    @Test
+    void testValidateEmptyCitizenship() {
+        borrower.setCitizenship("");
+        assertTrue(borrower.validate());
+    }
+
+    @Test
+    void testValidateNullCitizenship() {
+        borrower.setCitizenship(null);
+        assertTrue(borrower.validate());
     }
 }

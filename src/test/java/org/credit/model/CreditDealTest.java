@@ -123,8 +123,6 @@ class CreditDealTest {
         assertTrue(errors.get(0).getField().contains("Ежемесячный платёж"));
     }
 
-    // ================== ТЕСТЫ ПЛАТЕЖЕЙ ==================
-
     @Test
     @DisplayName("Метод getEstimatedMonthlyPayment возвращает платеж по договору")
     void testGetEstimatedMonthlyPayment() {
@@ -145,6 +143,28 @@ class CreditDealTest {
         deal.setAmount(null);
         deal.setTerm(null);
         deal.setMonthlyPayment(null);
+        assertEquals(0.0, deal.getEstimatedMonthlyPayment().doubleValue(), 0.01);
+    }
+
+    @Test
+    void testValidateWithNullAmount() {
+        deal.setAmount(null);
+        List<ValidationError> errors = deal.validateDetailed(1);
+        assertEquals(1, errors.size());
+    }
+
+    @Test
+    void testGetEstimatedMonthlyPaymentWithNulls() {
+        deal.setAmount(null);
+        deal.setTerm(null);
+        deal.setMonthlyPayment(null);
+        assertEquals(0.0, deal.getEstimatedMonthlyPayment().doubleValue(), 0.01);
+    }
+
+    @Test
+    void testGetEstimatedMonthlyPaymentWithZeroAmount() {
+        deal.setAmount(0.0);
+        deal.setTerm(12);
         assertEquals(0.0, deal.getEstimatedMonthlyPayment().doubleValue(), 0.01);
     }
 }

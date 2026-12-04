@@ -55,8 +55,8 @@ class Form2501Test {
                         <contractNumber>XML-999</contractNumber>
                         <dealType>Кредит</dealType>
                         <creditType>Ипотека</creditType>
-                        <amount>5000000.0</amount>
-                        <currency>RUB</currency>
+                        <amount>50000.0</amount>
+                        <currency>BYN</currency>
                         <term>120</term>
                     </CreditDeal>
                 </Form2501>
@@ -74,7 +74,51 @@ class Form2501Test {
         CreditDeal importedDeal = deals.get(0);
         assertEquals("XML-999", importedDeal.getContractNumber());
         assertEquals("Ипотека", importedDeal.getCreditType());
-        assertEquals(5000000.0, importedDeal.getAmount());
+        assertEquals(50000.0, importedDeal.getAmount());
         assertEquals(120, importedDeal.getTerm());
+    }
+
+    @Test
+    void testImportXMLWithNonExistentFile() {
+        Form2501 form = new Form2501();
+        File nonExistent = new File("/nonexistent/file.xml");
+        assertThrows(IllegalArgumentException.class, () -> form.importXML(nonExistent));
+    }
+
+    @Test
+    void testImportJSONWithNonExistentFile() {
+        Form2501 form = new Form2501();
+        File nonExistent = new File("/nonexistent/file.json");
+        assertThrows(IllegalArgumentException.class, () -> form.importJSON(nonExistent));
+    }
+
+    @Test
+    void testValidateWithEmptyCreditDeals() {
+        Form2501 form = new Form2501();
+        form.setCreditDeals(List.of());
+        assertFalse(form.validate());
+    }
+
+    @Test
+    void testValidateWithNullCreditDeals() {
+        Form2501 form = new Form2501();
+        form.setCreditDeals(null);
+        assertFalse(form.validate());
+    }
+
+    @Test
+    void testGetCreditDealsNeverReturnsNull() {
+        Form2501 form = new Form2501();
+        form.setCreditDeals(null);
+        assertNotNull(form.getCreditDeals());
+        assertTrue(form.getCreditDeals().isEmpty());
+    }
+
+    @Test
+    void testGetOverdraftsNeverReturnsNull() {
+        Form2501 form = new Form2501();
+        form.setOverdrafts(null);
+        assertNotNull(form.getOverdrafts());
+        assertTrue(form.getOverdrafts().isEmpty());
     }
 }

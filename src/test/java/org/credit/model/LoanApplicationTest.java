@@ -181,4 +181,63 @@ class LoanApplicationTest {
         // Общая сумма должна быть равна сумме кредита (без переплаты)
         assertEquals(1000000.0, schedule.getTotalAmount(), 0.01, "Переплата при нулевой ставке должна быть 0");
     }
+
+    @Test
+    void testValidateWithZeroTerm() {
+        application.setParameters(1000000.0, 0, 15.0, "Аннуитетные платежи", new Date());
+        assertFalse(application.validate());
+    }
+
+    @Test
+    void testValidateWithNullTerm() {
+        application.setParameters(1000000.0, null, 15.0, "Аннуитетные платежи", new Date());
+        assertFalse(application.validate());
+    }
+
+    @Test
+    void testValidateWithNegativeTerm() {
+        application.setParameters(1000000.0, -5, 15.0, "Аннуитетные платежи", new Date());
+        assertFalse(application.validate());
+    }
+
+    @Test
+    void testValidateWithNullRate() {
+        application.setParameters(1000000.0, 24, null, "Аннуитетные платежи", new Date());
+        assertFalse(application.validate());
+    }
+
+    @Test
+    void testValidateWithNegativeRate() {
+        application.setParameters(1000000.0, 24, -5.0, "Аннуитетные платежи", new Date());
+        assertFalse(application.validate());
+    }
+
+    @Test
+    void testValidateWithNullAmount() {
+        application.setParameters(null, 24, 15.0, "Аннуитетные платежи", new Date());
+        assertFalse(application.validate());
+    }
+
+    @Test
+    void testCalculateScheduleWithNullParameters() {
+        LoanApplication app = new LoanApplication();
+        PaymentSchedule schedule = app.calculateSchedule();
+        assertNotNull(schedule);
+        assertTrue(schedule.getPayments().isEmpty());
+    }
+
+    @Test
+    void testCalculatePDNWithAllNulls() {
+        LoanApplication app = new LoanApplication();
+        DebtBurden pdn = app.calculatePDN();
+        assertEquals(0.0, pdn.getValue(), 0.01);
+    }
+
+    @Test
+    void testCalculateScoringWithAllNulls() {
+        LoanApplication app = new LoanApplication();
+        ScoringResult result = app.calculateScoring();
+        assertTrue(result.isIncompleteData());
+        assertEquals(ScoringModel.RISK_HIGH, result.getRiskCategory());
+    }
 }
